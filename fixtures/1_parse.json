@@ -1,0 +1,76 @@
+{
+  "summary": "要找一位特定女客户（按出生日期确定）开户所在的地区，答案是一个地区名。",
+  "question": "In which district did the female client born on 1976-01-29 open her account?",
+  "mentions": [
+    {
+      "id": "m1",
+      "text": "district",
+      "start": 9,
+      "end": 17,
+      "kind": "attribute",
+      "label": "要返回的：地区（名称）"
+    },
+    {
+      "id": "m2",
+      "text": "female",
+      "start": 26,
+      "end": 32,
+      "kind": "value",
+      "label": "性别 = 女"
+    },
+    {
+      "id": "m3",
+      "text": "client",
+      "start": 33,
+      "end": 39,
+      "kind": "entity",
+      "label": "客户"
+    },
+    {
+      "id": "m4",
+      "text": "born on 1976-01-29",
+      "start": 40,
+      "end": 58,
+      "kind": "time",
+      "label": "出生日期 = 1976-01-29"
+    },
+    {
+      "id": "m5",
+      "text": "open her account",
+      "start": 59,
+      "end": 75,
+      "kind": "entity",
+      "label": "她开的账户"
+    }
+  ],
+  "answer_shape": {
+    "columns": [
+      {
+        "name": "地区名称",
+        "mention_ids": [
+          "m1"
+        ]
+      }
+    ],
+    "rows": "one",
+    "order": null,
+    "description": "一列：地区名称。按出生日期和性别应该只找到一位客户，所以大概率只有一行。"
+  },
+  "ambiguities": [
+    {
+      "id": "a1",
+      "mention_ids": [
+        "m1",
+        "m5"
+      ],
+      "question": "“开户的地区”是客户本人登记的地区，还是账户所在的地区？"
+    },
+    {
+      "id": "a2",
+      "mention_ids": [
+        "m2"
+      ],
+      "question": "库里“女性”是怎么存的：female、F 还是数字？"
+    }
+  ]
+}

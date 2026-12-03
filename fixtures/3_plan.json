@@ -1,0 +1,76 @@
+{
+  "summary": "从客户表出发，经 disp、account 连到 district；按性别和出生日期过滤，输出去重后的地区名。",
+  "clauses": [
+    {
+      "id": "c1",
+      "kind": "from",
+      "sql": "FROM client AS c",
+      "explain": "从客户表出发，先找到这位客户。",
+      "mention_ids": [
+        "m3"
+      ]
+    },
+    {
+      "id": "c2",
+      "kind": "join",
+      "sql": "JOIN disp AS x ON x.client_id = c.client_id",
+      "explain": "通过 disp 找到客户名下的账户。",
+      "mention_ids": [
+        "m5"
+      ]
+    },
+    {
+      "id": "c3",
+      "kind": "join",
+      "sql": "JOIN account AS a ON a.account_id = x.account_id",
+      "explain": "取到账户本身。",
+      "mention_ids": [
+        "m5"
+      ]
+    },
+    {
+      "id": "c4",
+      "kind": "join",
+      "sql": "JOIN district AS d ON d.district_id = a.district_id",
+      "explain": "用账户的开户地区关联地区表。",
+      "mention_ids": [
+        "m1",
+        "m5"
+      ]
+    },
+    {
+      "id": "c5",
+      "kind": "filter",
+      "sql": "c.gender = 'F'",
+      "explain": "只要女性客户。",
+      "mention_ids": [
+        "m2"
+      ]
+    },
+    {
+      "id": "c6",
+      "kind": "filter",
+      "sql": "c.birth_date = '1976-01-29'",
+      "explain": "出生日期正好是这一天。",
+      "mention_ids": [
+        "m4"
+      ]
+    },
+    {
+      "id": "c7",
+      "kind": "select",
+      "sql": "d.A2",
+      "explain": "输出地区名称。",
+      "mention_ids": [
+        "m1"
+      ]
+    },
+    {
+      "id": "c8",
+      "kind": "distinct",
+      "sql": "DISTINCT",
+      "explain": "一位客户可能有多个账户，去重以免同一地区出现多次。",
+      "mention_ids": []
+    }
+  ]
+}

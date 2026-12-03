@@ -1,0 +1,481 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nl2sql-showcase/contract",
+  "title": "NL2SQL 过程展示 · 接口契约",
+  "description": "前后端共用的唯一数据来源。后端发出的每条事件、每个 HTTP 响应都按这里校验；前端的类型（types.d.ts）由本文件生成。改字段只改这里，然后运行 scripts/gen_types.py。位置（start/end）一律按 Unicode 码点计，左闭右开。",
+  "$defs": {
+    "StageId": {
+      "description": "四个阶段，固定顺序。",
+      "enum": ["parse", "link", "plan", "sql"]
+    },
+    "ColumnRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["table", "column"],
+      "properties": {
+        "table": {"type": "string"},
+        "column": {"type": "string"}
+      }
+    },
+    "Task": {
+      "description": "这次要做的题。不含标准答案，标准答案只在第 4 阶段的 gold 里出现。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "question_id", "db_id", "question", "evidence", "difficulty"],
+      "properties": {
+        "source": {"enum": ["bird", "custom"]},
+        "question_id": {"type": ["string", "null"]},
+        "db_id": {"type": "string"},
+        "question": {"type": "string"},
+        "evidence": {"type": "string"},
+        "difficulty": {"type": ["string", "null"]}
+      }
+    },
+
+    "MentionKind": {
+      "description": "entity 实体/对象；attribute 要取的属性；value 具体取值；time 时间；condition 条件词（以上、不是、至少……）；aggregate 统计（多少、平均、最高……）；order 排序；limit 取几条。",
+      "enum": ["entity", "attribute", "value", "time", "condition", "aggregate", "order", "limit"]
+    },
+    "Mention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "start", "end", "kind", "label"],
+      "properties": {
+        "id": {"type": "string"},
+        "text": {"type": "string", "description": "原句中的片段，逐字。"},
+        "start": {"type": ["integer", "null"], "description": "在 question 中的起点；原句里找不到时为 null。"},
+        "end": {"type": ["integer", "null"]},
+        "kind": {"$ref": "#/$defs/MentionKind"},
+        "label": {"type": "string", "description": "给观众看的一句话含义，如“性别 = 女”。"}
+      }
+    },
+    "AnswerShape": {
+      "description": "答案应该长什么样：输出哪些列、大概几行、怎么排序。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns", "rows", "order", "description"],
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "mention_ids"],
+            "properties": {
+              "name": {"type": "string"},
+              "mention_ids": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        },
+        "rows": {"enum": ["one", "few", "many", "unknown"]},
+        "order": {"type": ["string", "null"]},
+        "description": {"type": "string"}
+      }
+    },
+    "Ambiguity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "mention_ids", "question"],
+      "properties": {
+        "id": {"type": "string"},
+        "mention_ids": {"type": "array", "items": {"type": "string"}},
+        "question": {"type": "string", "description": "有疑问的地方，用一句话问出来。"}
+      }
+    },
+    "ParsePayload": {
+      "description": "阶段 1 · 读懂问题",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "question", "mentions", "answer_shape", "ambiguities"],
+      "properties": {
+        "summary": {"type": "string"},
+        "question": {"type": "string"},
+        "mentions": {"type": "array", "items": {"$ref": "#/$defs/Mention"}},
+        "answer_shape": {"$ref": "#/$defs/AnswerShape"},
+        "ambiguities": {"type": "array", "items": {"$ref": "#/$defs/Ambiguity"}}
+      }
+    },
+
+    "SchemaColumn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type", "pk", "description", "used"],
+      "properties": {
+        "name": {"type": "string"},
+        "type": {"type": "string"},
+        "pk": {"type": "boolean"},
+        "description": {"type": ["string", "null"], "description": "来自 database_description。"},
+        "used": {"type": "boolean", "description": "false 表示只是连接键或被放弃的候选，画成灰色。"}
+      }
+    },
+    "SchemaTable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "columns"],
+      "properties": {
+        "name": {"type": "string"},
+        "columns": {"type": "array", "items": {"$ref": "#/$defs/SchemaColumn"}}
+      }
+    },
+    "Join": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "left", "right", "source"],
+      "properties": {
+        "id": {"type": "string"},
+        "left": {"$ref": "#/$defs/ColumnRef"},
+        "right": {"$ref": "#/$defs/ColumnRef"},
+        "source": {"enum": ["foreign_key", "inferred"], "description": "foreign_key：库里声明了外键；inferred：模型根据列名和取值推断。"}
+      }
+    },
+    "ValueCount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "count"],
+      "properties": {
+        "value": {},
+        "count": {"type": "integer"}
+      }
+    },
+    "Evidence": {
+      "description": "agent：模型给的理由；description：列说明；count：后端在库里核对到的行数；sample：该列的取值分布。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text"],
+      "properties": {
+        "kind": {"enum": ["agent", "description", "count", "sample"]},
+        "text": {"type": "string"},
+        "values": {"type": "array", "items": {"$ref": "#/$defs/ValueCount"}}
+      }
+    },
+    "Rejected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["table", "column", "reason"],
+      "properties": {
+        "table": {"type": "string"},
+        "column": {"type": ["string", "null"]},
+        "reason": {"type": "string"}
+      }
+    },
+    "Link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mention_id", "table", "column", "stored_value", "evidence", "rejected"],
+      "properties": {
+        "mention_id": {"type": "string"},
+        "table": {"type": "string"},
+        "column": {"type": ["string", "null"], "description": "null 表示片段对应整张表。"},
+        "stored_value": {"description": "库里实际存的值（字符串或数字）；不是取值类片段时为 null。"},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/Evidence"}},
+        "rejected": {"type": "array", "items": {"$ref": "#/$defs/Rejected"}, "description": "考虑过但放弃的候选，及原因。"}
+      }
+    },
+    "Resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ambiguity_id", "answer"],
+      "properties": {
+        "ambiguity_id": {"type": "string"},
+        "answer": {"type": "string"}
+      }
+    },
+    "LinkPayload": {
+      "description": "阶段 2 · 对上数据库（Schema Linking）",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "tables", "joins", "links", "resolutions"],
+      "properties": {
+        "summary": {"type": "string"},
+        "tables": {"type": "array", "items": {"$ref": "#/$defs/SchemaTable"}},
+        "joins": {"type": "array", "items": {"$ref": "#/$defs/Join"}},
+        "links": {"type": "array", "items": {"$ref": "#/$defs/Link"}},
+        "resolutions": {"type": "array", "items": {"$ref": "#/$defs/Resolution"}}
+      }
+    },
+
+    "ClauseKind": {
+      "description": "按读 SQL 的顺序：from 出发表；join 连接；filter 过滤；group 分组；aggregate 统计；having 分组后过滤；select 输出列；distinct 去重；order 排序；limit 取几条。",
+      "enum": ["from", "join", "filter", "group", "aggregate", "having", "select", "distinct", "order", "limit"]
+    },
+    "Clause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "sql", "explain", "mention_ids"],
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"$ref": "#/$defs/ClauseKind"},
+        "sql": {"type": "string", "description": "这一条对应的 SQL 片段。"},
+        "explain": {"type": "string"},
+        "mention_ids": {"type": "array", "items": {"type": "string"}, "description": "来自原句的哪些片段。"}
+      }
+    },
+    "PlanPayload": {
+      "description": "阶段 3 · 查询条件构建",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "clauses"],
+      "properties": {
+        "summary": {"type": "string"},
+        "clauses": {"type": "array", "items": {"$ref": "#/$defs/Clause"}}
+      }
+    },
+
+    "SqlPart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "clause_ids"],
+      "properties": {
+        "text": {"type": "string"},
+        "clause_ids": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "Attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sql", "outcome", "note"],
+      "properties": {
+        "sql": {"type": "string"},
+        "outcome": {"enum": ["ok", "error", "empty", "suspicious"]},
+        "note": {"type": "string"}
+      }
+    },
+    "Check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "passed"],
+      "properties": {
+        "text": {"type": "string"},
+        "passed": {"type": "boolean"}
+      }
+    },
+    "ExecResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns", "rows", "row_count", "truncated", "elapsed_ms", "error"],
+      "properties": {
+        "columns": {"type": "array", "items": {"type": "string"}},
+        "rows": {"type": "array", "items": {"type": "array"}},
+        "row_count": {"type": "integer", "description": "总行数；truncated 时 rows 只是前一部分。"},
+        "truncated": {"type": "boolean"},
+        "elapsed_ms": {"type": "integer"},
+        "error": {"type": ["string", "null"]}
+      }
+    },
+    "GoldCompare": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sql", "result", "match", "note"],
+      "properties": {
+        "sql": {"type": "string"},
+        "result": {"$ref": "#/$defs/ExecResult"},
+        "match": {"type": "boolean", "description": "按 BIRD 的规则：两边结果行的集合相同即为一致。"},
+        "note": {"type": "string"}
+      }
+    },
+    "SqlPayload": {
+      "description": "阶段 4 · 查询构建与执行。sql 等于 parts 各段 text 依次拼接。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "sql", "parts", "attempts", "checks", "result", "gold"],
+      "properties": {
+        "summary": {"type": "string"},
+        "sql": {"type": "string"},
+        "parts": {"type": "array", "items": {"$ref": "#/$defs/SqlPart"}},
+        "attempts": {"type": "array", "items": {"$ref": "#/$defs/Attempt"}},
+        "checks": {"type": "array", "items": {"$ref": "#/$defs/Check"}},
+        "result": {"$ref": "#/$defs/ExecResult"},
+        "gold": {"oneOf": [{"$ref": "#/$defs/GoldCompare"}, {"type": "null"}]}
+      }
+    },
+
+    "TraceStep": {
+      "description": "过程记录中的一步：模型调用了什么工具、得到了什么。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "tool", "summary", "detail", "ok"],
+      "properties": {
+        "kind": {"enum": ["tool", "thinking", "note"]},
+        "tool": {"type": ["string", "null"]},
+        "summary": {"type": "string"},
+        "detail": {"type": ["string", "null"]},
+        "ok": {"type": "boolean"}
+      }
+    },
+    "Usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input_tokens", "output_tokens", "requests"],
+      "properties": {
+        "input_tokens": {"type": "integer"},
+        "output_tokens": {"type": "integer"},
+        "requests": {"type": "integer"}
+      }
+    },
+
+    "RunStarted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "seq", "task", "mode", "model"],
+      "properties": {
+        "type": {"const": "run_started"},
+        "run_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "task": {"$ref": "#/$defs/Task"},
+        "mode": {"enum": ["live", "fixture"]},
+        "model": {"type": ["string", "null"]}
+      }
+    },
+    "StageStarted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "seq", "stage"],
+      "properties": {
+        "type": {"const": "stage_started"},
+        "run_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "stage": {"$ref": "#/$defs/StageId"}
+      }
+    },
+    "StageTrace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "seq", "stage", "step"],
+      "properties": {
+        "type": {"const": "stage_trace"},
+        "run_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "stage": {"$ref": "#/$defs/StageId"},
+        "step": {"$ref": "#/$defs/TraceStep"}
+      }
+    },
+    "ParseCompleted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "seq", "stage", "elapsed_ms", "data"],
+      "properties": {
+        "type": {"const": "stage_completed"},
+        "run_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "stage": {"const": "parse"},
+        "elapsed_ms": {"type": "integer"},
+        "data": {"$ref": "#/$defs/ParsePayload"}
+      }
+    },
+    "LinkCompleted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "seq", "stage", "elapsed_ms", "data"],
+      "properties": {
+        "type": {"const": "stage_completed"},
+        "run_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "stage": {"const": "link"},
+        "elapsed_ms": {"type": "integer"},
+        "data": {"$ref": "#/$defs/LinkPayload"}
+      }
+    },
+    "PlanCompleted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "seq", "stage", "elapsed_ms", "data"],
+      "properties": {
+        "type": {"const": "stage_completed"},
+        "run_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "stage": {"const": "plan"},
+        "elapsed_ms": {"type": "integer"},
+        "data": {"$ref": "#/$defs/PlanPayload"}
+      }
+    },
+    "SqlCompleted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "seq", "stage", "elapsed_ms", "data"],
+      "properties": {
+        "type": {"const": "stage_completed"},
+        "run_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "stage": {"const": "sql"},
+        "elapsed_ms": {"type": "integer"},
+        "data": {"$ref": "#/$defs/SqlPayload"}
+      }
+    },
+    "StageFailed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "seq", "stage", "error"],
+      "properties": {
+        "type": {"const": "stage_failed"},
+        "run_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "stage": {"$ref": "#/$defs/StageId"},
+        "error": {"type": "string"}
+      }
+    },
+    "RunFinished": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "seq", "status", "elapsed_ms", "usage"],
+      "properties": {
+        "type": {"const": "run_finished"},
+        "run_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "status": {"enum": ["completed", "failed", "cancelled"]},
+        "elapsed_ms": {"type": "integer"},
+        "usage": {"oneOf": [{"$ref": "#/$defs/Usage"}, {"type": "null"}]}
+      }
+    },
+    "RunEvent": {
+      "description": "SSE 流中的一条事件。SSE 的 event 名等于 type，data 是这条 JSON。顺序：run_started → 每个阶段（stage_started → 若干 stage_trace → stage_completed 或 stage_failed）→ run_finished。某阶段失败后不再进入下一阶段。",
+      "oneOf": [
+        {"$ref": "#/$defs/RunStarted"},
+        {"$ref": "#/$defs/StageStarted"},
+        {"$ref": "#/$defs/StageTrace"},
+        {"$ref": "#/$defs/ParseCompleted"},
+        {"$ref": "#/$defs/LinkCompleted"},
+        {"$ref": "#/$defs/PlanCompleted"},
+        {"$ref": "#/$defs/SqlCompleted"},
+        {"$ref": "#/$defs/StageFailed"},
+        {"$ref": "#/$defs/RunFinished"}
+      ]
+    },
+
+    "Meta": {
+      "description": "GET /api/meta",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["live", "live_reason", "model", "data", "data_reason"],
+      "properties": {
+        "live": {"type": "boolean", "description": "能否真跑模型。"},
+        "live_reason": {"type": ["string", "null"], "description": "不能真跑时的原因。"},
+        "model": {"type": ["string", "null"]},
+        "data": {"type": "boolean", "description": "能否读到 BIRD 数据。"},
+        "data_reason": {"type": ["string", "null"]}
+      }
+    },
+    "QuestionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "split", "db_id", "question", "evidence", "difficulty"],
+      "properties": {
+        "id": {"type": "string"},
+        "split": {"type": "string"},
+        "db_id": {"type": "string"},
+        "question": {"type": "string"},
+        "evidence": {"type": "string"},
+        "difficulty": {"type": ["string", "null"]}
+      }
+    },
+    "QuestionList": {
+      "description": "GET /api/questions（不含标准答案）",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["questions", "databases"],
+      "properties": {
+        "questions": {"type": "array", "items": {"$ref": "#/$defs/QuestionItem"}},
+        "databases": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

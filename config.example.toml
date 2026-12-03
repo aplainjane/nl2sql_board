@@ -1,0 +1,28 @@
+# 复制为 config.toml 后填写。config.toml 已在 .gitignore 里，不会被提交。
+# 环境变量优先：OPENAI_MODEL / OPENAI_API_KEY / OPENAI_BASE_URL / PI_SOURCE_DIR。
+
+[model]
+name = ""                                  # 模型名
+base_url = "https://api.openai.com/v1"     # OpenAI 兼容接口
+api_key = ""                               # 自己填，不要提交
+thinking = "off"                           # off / minimal / low / medium / high / xhigh / max
+
+[executor]
+# Pi 源码目录（含 packages/coding-agent 和装好的 node_modules）。
+# 服务器上直接复用主项目那份，只读，不会改动它：
+pi_dir = "/home/amax/ky/proccess/Skill-Repository/external/pi"
+# node_path = "/usr/bin/node"              # PATH 里找不到 node 时再填
+max_steps = 30                             # 每个阶段最多几轮模型调用
+stage_timeout = 300                        # 每个阶段最多几秒
+
+[data]
+# Skill Repository 的 BIRD 题目划分（train/holdout/test.jsonl + split_manifest.json），只读
+split_dir = "/home/amax/ky/proccess/Skill-Repository/data/bird_split"
+# 数据库目录默认取 split_manifest.json 里的 databases，需要时可以覆盖：
+# databases = "/data/ky-data/bird/dev/dev_databases"
+
+[server]
+host = "0.0.0.0"
+port = 8766                                # 主项目用 8765，这里用 8766
+work_dir = "runs"                          # 每次运行的工作目录（含 Pi 轨迹），可随时删
+max_runs = 2                               # 同时最多几场

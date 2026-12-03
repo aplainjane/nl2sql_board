@@ -1,0 +1,144 @@
+{
+  "summary": "SQL 执行成功，返回 1 行：Tachov，与标准答案一致。",
+  "sql": "SELECT DISTINCT d.A2\nFROM client AS c\nJOIN disp AS x ON x.client_id = c.client_id\nJOIN account AS a ON a.account_id = x.account_id\nJOIN district AS d ON d.district_id = a.district_id\nWHERE c.gender = 'F' AND c.birth_date = '1976-01-29'",
+  "parts": [
+    {
+      "text": "SELECT ",
+      "clause_ids": []
+    },
+    {
+      "text": "DISTINCT",
+      "clause_ids": [
+        "c8"
+      ]
+    },
+    {
+      "text": " ",
+      "clause_ids": []
+    },
+    {
+      "text": "d.A2",
+      "clause_ids": [
+        "c7"
+      ]
+    },
+    {
+      "text": "\n",
+      "clause_ids": []
+    },
+    {
+      "text": "FROM client AS c",
+      "clause_ids": [
+        "c1"
+      ]
+    },
+    {
+      "text": "\n",
+      "clause_ids": []
+    },
+    {
+      "text": "JOIN disp AS x ON x.client_id = c.client_id",
+      "clause_ids": [
+        "c2"
+      ]
+    },
+    {
+      "text": "\n",
+      "clause_ids": []
+    },
+    {
+      "text": "JOIN account AS a ON a.account_id = x.account_id",
+      "clause_ids": [
+        "c3"
+      ]
+    },
+    {
+      "text": "\n",
+      "clause_ids": []
+    },
+    {
+      "text": "JOIN district AS d ON d.district_id = a.district_id",
+      "clause_ids": [
+        "c4"
+      ]
+    },
+    {
+      "text": "\n",
+      "clause_ids": []
+    },
+    {
+      "text": "WHERE ",
+      "clause_ids": []
+    },
+    {
+      "text": "c.gender = 'F'",
+      "clause_ids": [
+        "c5"
+      ]
+    },
+    {
+      "text": " AND ",
+      "clause_ids": []
+    },
+    {
+      "text": "c.birth_date = '1976-01-29'",
+      "clause_ids": [
+        "c6"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "sql": "SELECT DISTINCT d.A2\nFROM client AS c\nJOIN disp AS x ON x.client_id = c.client_id\nJOIN account AS a ON a.account_id = x.account_id\nJOIN district AS d ON d.district_id = a.district_id\nWHERE c.gender = 'F' AND c.birth_date = '1976-01-29'",
+      "outcome": "ok",
+      "note": "第一次执行即返回 1 行：Tachov。"
+    }
+  ],
+  "checks": [
+    {
+      "text": "执行没有报错，返回 1 行。",
+      "passed": true
+    },
+    {
+      "text": "符合性别和出生日期的女性客户只有 1 位（client_id 3339），所以只应有 1 个地区。",
+      "passed": true
+    },
+    {
+      "text": "输出只有地区名称一列，和题目要的一致。",
+      "passed": true
+    }
+  ],
+  "result": {
+    "columns": [
+      "A2"
+    ],
+    "rows": [
+      [
+        "Tachov"
+      ]
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "elapsed_ms": 6,
+    "error": null
+  },
+  "gold": {
+    "sql": "SELECT DISTINCT d.A2 FROM client AS c JOIN disp AS x ON x.client_id = c.client_id JOIN account AS a ON a.account_id = x.account_id JOIN district AS d ON d.district_id = a.district_id WHERE c.gender = 'F' AND c.birth_date = '1976-01-29' ORDER BY d.A2",
+    "result": {
+      "columns": [
+        "A2"
+      ],
+      "rows": [
+        [
+          "Tachov"
+        ]
+      ],
+      "row_count": 1,
+      "truncated": false,
+      "elapsed_ms": 5,
+      "error": null
+    },
+    "match": true,
+    "note": "两边结果行的集合相同。"
+  }
+}

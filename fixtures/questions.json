@@ -1,0 +1,15 @@
+{
+  "questions": [
+    {
+      "id": "minidev-195",
+      "split": "test",
+      "db_id": "financial",
+      "question": "In which district did the female client born on 1976-01-29 open her account?",
+      "evidence": "",
+      "difficulty": "simple"
+    }
+  ],
+  "databases": [
+    "financial"
+  ]
+}

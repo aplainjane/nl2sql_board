@@ -1,0 +1,252 @@
+{
+  "summary": "客户、权限、账户、地区四张表依次相连；“女性”在库里存为 'F'，地区名称在 district.A2。",
+  "tables": [
+    {
+      "name": "client",
+      "columns": [
+        {
+          "name": "client_id",
+          "type": "INTEGER",
+          "pk": true,
+          "description": "the unique number",
+          "used": true
+        },
+        {
+          "name": "gender",
+          "type": "TEXT",
+          "pk": false,
+          "description": "F：female；M：male",
+          "used": true
+        },
+        {
+          "name": "birth_date",
+          "type": "DATE",
+          "pk": false,
+          "description": "birth date",
+          "used": true
+        },
+        {
+          "name": "district_id",
+          "type": "INTEGER",
+          "pk": false,
+          "description": "location of branch",
+          "used": false
+        }
+      ]
+    },
+    {
+      "name": "disp",
+      "columns": [
+        {
+          "name": "client_id",
+          "type": "INTEGER",
+          "pk": false,
+          "description": "id number of client",
+          "used": true
+        },
+        {
+          "name": "account_id",
+          "type": "INTEGER",
+          "pk": false,
+          "description": "id number of account",
+          "used": true
+        }
+      ]
+    },
+    {
+      "name": "account",
+      "columns": [
+        {
+          "name": "account_id",
+          "type": "INTEGER",
+          "pk": true,
+          "description": "the id of the account",
+          "used": true
+        },
+        {
+          "name": "district_id",
+          "type": "INTEGER",
+          "pk": false,
+          "description": "location of branch",
+          "used": true
+        }
+      ]
+    },
+    {
+      "name": "district",
+      "columns": [
+        {
+          "name": "district_id",
+          "type": "INTEGER",
+          "pk": true,
+          "description": "location of branch",
+          "used": true
+        },
+        {
+          "name": "A2",
+          "type": "TEXT",
+          "pk": false,
+          "description": "district_name",
+          "used": true
+        }
+      ]
+    }
+  ],
+  "joins": [
+    {
+      "id": "j1",
+      "left": {
+        "table": "disp",
+        "column": "client_id"
+      },
+      "right": {
+        "table": "client",
+        "column": "client_id"
+      },
+      "source": "foreign_key"
+    },
+    {
+      "id": "j2",
+      "left": {
+        "table": "disp",
+        "column": "account_id"
+      },
+      "right": {
+        "table": "account",
+        "column": "account_id"
+      },
+      "source": "foreign_key"
+    },
+    {
+      "id": "j3",
+      "left": {
+        "table": "account",
+        "column": "district_id"
+      },
+      "right": {
+        "table": "district",
+        "column": "district_id"
+      },
+      "source": "foreign_key"
+    }
+  ],
+  "links": [
+    {
+      "mention_id": "m1",
+      "table": "district",
+      "column": "A2",
+      "stored_value": null,
+      "evidence": [
+        {
+          "kind": "agent",
+          "text": "district 表里只有 A2 是地区名称，其余 A3–A16 是人口、工资等统计。"
+        },
+        {
+          "kind": "description",
+          "text": "A2：district_name"
+        }
+      ],
+      "rejected": [
+        {
+          "table": "district",
+          "column": "district_id",
+          "reason": "这是地区编号，题目要的是名称。"
+        }
+      ]
+    },
+    {
+      "mention_id": "m2",
+      "table": "client",
+      "column": "gender",
+      "stored_value": "F",
+      "evidence": [
+        {
+          "kind": "description",
+          "text": "gender：F：female；M：male"
+        },
+        {
+          "kind": "sample",
+          "text": "该列只有两种取值",
+          "values": [
+            {
+              "value": "M",
+              "count": 2724
+            },
+            {
+              "value": "F",
+              "count": 2645
+            }
+          ]
+        },
+        {
+          "kind": "count",
+          "text": "库中 gender = 'F' 的有 2645 行"
+        }
+      ],
+      "rejected": []
+    },
+    {
+      "mention_id": "m3",
+      "table": "client",
+      "column": null,
+      "stored_value": null,
+      "evidence": [
+        {
+          "kind": "agent",
+          "text": "client 表每行是一位客户，有性别和出生日期。"
+        }
+      ],
+      "rejected": []
+    },
+    {
+      "mention_id": "m4",
+      "table": "client",
+      "column": "birth_date",
+      "stored_value": "1976-01-29",
+      "evidence": [
+        {
+          "kind": "agent",
+          "text": "抽样看到日期存为 YYYY-MM-DD 文本，可以直接等值比较。"
+        },
+        {
+          "kind": "count",
+          "text": "库中 birth_date = '1976-01-29' 的有 2 行（一男一女）"
+        }
+      ],
+      "rejected": []
+    },
+    {
+      "mention_id": "m5",
+      "table": "account",
+      "column": "district_id",
+      "stored_value": null,
+      "evidence": [
+        {
+          "kind": "agent",
+          "text": "题目问的是“开户”的地区，应取账户自己的地区；客户和账户之间要经过 disp 表。"
+        },
+        {
+          "kind": "description",
+          "text": "account.district_id：location of branch"
+        }
+      ],
+      "rejected": [
+        {
+          "table": "client",
+          "column": "district_id",
+          "reason": "这是客户登记的分行地区，不是账户的开户地区。这位客户两者恰好都是 31，但含义不同。"
+        }
+      ]
+    }
+  ],
+  "resolutions": [
+    {
+      "ambiguity_id": "a1",
+      "answer": "取账户的地区 account.district_id，经 disp 表把客户连到账户。"
+    },
+    {
+      "ambiguity_id": "a2",
+      "answer": "库里存为 'F'。"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# 含 API key，不提交
+config.toml
+# 每次运行的工作目录和模型轨迹
+runs/
+__pycache__/
+*.pyc
+# 本机预览用的启动配置
+.claude/

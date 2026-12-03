@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NL2SQL 过程展示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="boot" aria-hidden="true">
+  <div class="lines">
+    <span>&gt; SYSTEM BOOT ......................... OK</span>
+    <span>&gt; SCHEMA SENSORS ...................... OK</span>
+    <span>&gt; SQL EXECUTION UNIT .................. OK</span>
+    <span>&gt; NL2SQL REASONING UNIT ............... SYNC</span>
+    <span>&gt; ALL SYSTEMS ONLINE</span>
+  </div>
+</div>
+<div class="scanline" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="wrap">
+    <div class="hud-bar">
+      <span class="vfin" aria-hidden="true"></span>
+      <span class="code">NL2SQL <em>//</em> REASONING TRACE</span>
+      <span class="lights">
+        <span class="light" id="light-data"><i></i><span>DATA</span></span>
+        <span class="light" id="light-model"><i></i><span>MODEL</span></span>
+        <span class="light" id="light-run"><i></i><span>RUN</span></span>
+        <span id="clock"></span>
+      </span>
+    </div>
+
+    <div class="title-row">
+      <h1><small>SORTIE SEQUENCE</small>NL2SQL 过程展示</h1>
+      <p class="sub">看模型怎样一步步把一句自然语言问题变成 SQL：读懂问题 → 对上数据库 → 拼出条件 → 写出并验证 SQL。</p>
+    </div>
+
+    <div class="picker">
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-tab="bank">BIRD 题库</button>
+        <button class="tab" data-tab="own">自己输入</button>
+      </div>
+      <div class="pane" data-pane="bank">
+        <label>数据库 <select id="bank-db"><option value="">全部</option></select></label>
+        <label class="grow">题目 <select id="bank-q"></select></label>
+      </div>
+      <div class="pane" data-pane="own" hidden>
+        <label>数据库 <select id="own-db"></select></label>
+        <label class="grow">问题（英文更稳） <input id="own-q" type="text" placeholder="例如：How many female clients are there?"></label>
+        <label class="grow">补充说明（可不填） <input id="own-e" type="text" placeholder="题目里的术语怎么理解"></label>
+      </div>
+      <div class="actions">
+        <button id="start" class="primary">开始</button>
+        <button id="demo">看示例</button>
+        <button id="stop" hidden>停止</button>
+        <label class="check"><input id="stepwise" type="checkbox"> 示例逐步播放</label>
+        <button id="next" class="primary" hidden>下一步 → <span class="kbd">→</span></button>
+        <span id="status"></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main" hidden>
+  <section id="question" class="question">
+    <div class="q-meta"></div>
+    <p class="q-text"></p>
+    <p class="q-evidence muted"></p>
+  </section>
+
+  <ol class="stepper" id="stepper"></ol>
+
+  <div id="stages"></div>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<main class="wrap empty" id="empty">
+  <div class="reticle"><b>STANDBY</b></div>
+  <p>选一道题后点“开始”，或者先点“看示例”。</p>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

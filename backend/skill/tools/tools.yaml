@@ -1,0 +1,15 @@
+tools:
+  - name: profile_column
+    description: Profile the stored values of one database column with row counts, most frequent first; call during schema/value mapping before relying on an unfamiliar categorical, identifier, or list-like representation.
+    entry: profile.py:profile_column
+    timeout: 60
+    parameters:
+      type: object
+      properties:
+        table:
+          type: string
+          description: Table name exactly as listed by db_schema.
+        column:
+          type: string
+          description: Column name exactly as listed by db_schema.
+      required: [table, column]

@@ -1,0 +1,31 @@
+tools:
+  - name: db_schema
+    description: List every table of the task's SQLite database with its CREATE TABLE statement (columns, types, keys).
+    entry: sqlite_tools.py:schema
+    parameters:
+      type: object
+      properties: {}
+  - name: db_columns
+    description: Show the documented meaning, data format, and value notes of each column in one table.
+    entry: sqlite_tools.py:columns
+    parameters:
+      type: object
+      properties:
+        table:
+          type: string
+          description: Table name exactly as listed by db_schema.
+      required: [table]
+  - name: db_query
+    description: Run one read-only SQL query (SQLite dialect) on the task's database and return the column names and the first rows.
+    entry: sqlite_tools.py:query
+    timeout: 60
+    parameters:
+      type: object
+      properties:
+        sql:
+          type: string
+          description: A single SELECT statement.
+        limit:
+          type: integer
+          description: Maximum number of rows to return (default 20, at most 200).
+      required: [sql]
