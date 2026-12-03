@@ -18,10 +18,10 @@
 
 /** @type {{id: StageId, num: string, code: string, title: string, ask: string}[]} */
 const STAGES = [
-  { id: "parse", num: "01", code: "PARSE · 目标锁定", title: "读懂问题", ask: "题目到底要什么？" },
-  { id: "link", num: "02", code: "LINK · 结构扫描", title: "对上数据库", ask: "每个词落在库里的哪张表、哪一列？" },
-  { id: "plan", num: "03", code: "PLAN · 武装组装", title: "拼出条件", ask: "怎么连表、怎么筛、怎么算？" },
-  { id: "sql", num: "04", code: "EXECUTE · 发射验证", title: "写出并验证 SQL", ask: "SQL 能跑吗？结果对吗？" },
+  { id: "parse", num: "01", code: "PARSE", title: "读懂问题", ask: "题目到底要什么？" },
+  { id: "link", num: "02", code: "LINK", title: "对上数据库", ask: "每个词落在库里的哪张表、哪一列？" },
+  { id: "plan", num: "03", code: "PLAN", title: "拼出条件", ask: "怎么连表、怎么筛、怎么算？" },
+  { id: "sql", num: "04", code: "EXECUTE", title: "写出并验证 SQL", ask: "SQL 能跑吗？结果对吗？" },
 ];
 const KIND_CODE = {
   entity: "ENTITY", attribute: "ATTR", value: "VALUE", time: "TIME",
@@ -86,11 +86,11 @@ function reset() {
   renderStepper();
   $("#stages").innerHTML = STAGES.map((s) => `
     <section class="stage s-${s.id}" id="stage-${s.id}" hidden>
-      <span class="rail"></span><span class="sweep"></span>
-      <div class="stage-head"><span class="num">${s.num}</span><div class="ttl"><span class="code">PHASE ${s.num} · ${s.code}</span><h2>${s.title}</h2></div><span class="ask">${s.ask}</span><span class="time"></span></div>
+      <span class="sweep"></span>
+      <div class="stage-head"><span class="num">${s.num}</span><div class="ttl"><span class="code">${s.code}</span><h2>${s.title}</h2></div><span class="ask">${s.ask}</span><span class="time"></span></div>
       <div class="summary"></div>
       <div class="body"></div>
-      <details class="trace"><summary>过程记录 · LOG（0 步）</summary><ol></ol></details>
+      <details class="trace"><summary>过程记录（0 步）</summary><ol></ol></details>
     </section>`).join("");
 }
 
@@ -110,7 +110,7 @@ function handle(ev) {
       const sec = $(`#stage-${ev.stage}`);
       sec.hidden = false;
       sec.classList.remove("deploy"); void sec.offsetWidth; sec.classList.add("deploy");
-      $(".body", sec).innerHTML = `<div class="working"><div class="bar-scan"></div>SCANNING · 正在进行<span class="dots"></span><span class="last"></span></div>`;
+      $(".body", sec).innerHTML = `<div class="working"><div class="bar-scan"></div>正在进行<span class="dots"></span><span class="last"></span></div>`;
       renderStepper();
       sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
       break;
@@ -164,7 +164,7 @@ function handle(ev) {
 
 function renderQuestion() {
   const t = /** @type {Task} */ (state.task);
-  const bits = [`TARGET · 数据库 <b>${esc(t.db_id)}</b>`];
+  const bits = [`数据库 <b>${esc(t.db_id)}</b>`];
   if (t.question_id) bits.push(esc(t.question_id));
   if (t.difficulty) bits.push(`难度 ${esc(t.difficulty)}`);
   if (state.mode === "fixture") bits.push(`<span class="tag">示例数据</span>`);
@@ -224,7 +224,7 @@ function renderStepper() {
 /** @param {StageId} stage @param {TraceStep} step @param {number} n */
 function appendTrace(stage, step, n) {
   const sec = $(`#stage-${stage}`);
-  $(".trace summary", sec).textContent = `过程记录 · LOG（${n} 步）`;
+  $(".trace summary", sec).textContent = `过程记录（${n} 步）`;
   const li = document.createElement("li");
   if (!step.ok) li.className = "bad";
   const tool = step.tool ? `<span class="tool">${esc(step.tool)}</span>` : step.kind === "thinking" ? `<span class="tool">思考</span>` : "";
@@ -520,7 +520,7 @@ function renderSql(body, d) {
 
   body.innerHTML = `
     <h3>最终 SQL（颜色对应第 3 步的条件卡片，鼠标移上去看来源）</h3>
-    <div class="term"><div class="term-bar"><i></i><i></i><i></i><span>LAUNCH TERMINAL · ${esc(state.task?.db_id || "")}</span></div><pre class="sql">${sqlHtml}</pre></div>
+    <div class="term"><div class="term-bar"><i></i><i></i><i></i><span>SQL · ${esc(state.task?.db_id || "")}</span></div><pre class="sql">${sqlHtml}</pre></div>
     <p class="hover-note"></p>
     ${attempts}
     ${checks}
@@ -699,8 +699,6 @@ async function init() {
   const boot = $("#boot");
   boot.addEventListener("click", () => boot.classList.add("gone"));
   boot.addEventListener("animationend", (e) => { if (e.animationName === "boot-out") boot.classList.add("gone"); });
-  const tick = () => { $("#clock").textContent = new Date().toLocaleTimeString("zh-CN", { hour12: false }); };
-  tick(); setInterval(tick, 1000);
 
   try {
     state.meta = /** @type {Meta} */ (await (await fetch("/api/meta")).json());
