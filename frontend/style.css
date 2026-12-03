@@ -35,6 +35,8 @@
 }
 
 * { box-sizing: border-box; }
+/* 下面很多部件设置了 display，会盖掉 hidden 属性；这里统一让 hidden 生效 */
+[hidden] { display: none !important; }
 html { font-size: 16px; scroll-behavior: smooth; }
 body {
   margin: 0; color: var(--ink); min-height: 100vh;
